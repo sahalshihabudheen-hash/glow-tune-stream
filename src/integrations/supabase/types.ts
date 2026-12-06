@@ -26,6 +26,7 @@ export type Database = {
           target_email: string | null
           target_user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action_details?: string | null
           action_type: string
@@ -64,6 +65,7 @@ export type Database = {
           user_email: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           content?: string | null
@@ -108,6 +110,7 @@ export type Database = {
           message_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           emoji: string
@@ -141,6 +144,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           album_name: string
           artist_id: string
@@ -172,19 +176,20 @@ export type Database = {
           id: string
           key: string
           updated_at: string
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           id?: string
           key: string
           updated_at?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Update: {
           id?: string
           key?: string
           updated_at?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -198,6 +203,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           artist_name: string
           bio?: string | null
@@ -228,6 +234,7 @@ export type Database = {
           track_title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -263,6 +270,7 @@ export type Database = {
           user_email: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           duration_seconds?: number | null
           ended_at?: string | null
@@ -303,6 +311,7 @@ export type Database = {
           track_title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           played_at?: string
@@ -334,6 +343,7 @@ export type Database = {
           track_title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -367,6 +377,7 @@ export type Database = {
           track_thumbnail: string
           track_title: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -406,6 +417,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -433,6 +445,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -461,6 +474,7 @@ export type Database = {
           id: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           album_id: string
           audio_url: string
@@ -508,6 +522,7 @@ export type Database = {
           user_agent: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           city?: string | null
           country?: string | null
@@ -556,6 +571,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           genres?: string[]
@@ -583,6 +599,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
