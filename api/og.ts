@@ -99,10 +99,16 @@ async function handler(req: Request) {
     const safeThumbnail = escapeHtml(trackThumbnail);
     const safeCard = escapeHtml(cardUrl);
 
-    let description = `✨ ${safeArtist} · ${appName} PREMIUM • FEEL THE PULSE`;
     const isYoutubeTrack = type === 'song' && /^[\w-]{11}$/.test(trackId);
+    let description = `✨ ${safeArtist} · ${appName} • FEEL THE PULSE`;
+    const songPageUrl = new URL(`/song/${encodeURIComponent(trackId)}`, baseUrl);
+    if (type === 'song' && trackId) {
+      songPageUrl.searchParams.set('title', trackTitle);
+      songPageUrl.searchParams.set('artist', trackArtist);
+      songPageUrl.searchParams.set('thumbnail', trackThumbnail);
+    }
     let redirectUrl = isYoutubeTrack
-      ? `https://music.youtube.com/watch?v=${encodeURIComponent(trackId)}`
+      ? songPageUrl.toString()
       : `${baseUrl}/?play=${encodeURIComponent(trackId)}&title=${encodeURIComponent(trackTitle)}&channel=${encodeURIComponent(trackArtist)}&thumbnail=${encodeURIComponent(trackThumbnail)}`;
     let ogType = 'music.song';
 
@@ -120,10 +126,10 @@ async function handler(req: Request) {
       redirectUrl = `${baseUrl}/?search=${encodeURIComponent(trackTitle)}`;
     }
 
-    // Keep the song call to action tied to its actual listening destination.
+    // Keep Discord previews focused on the NYRA page; the copied message also includes YouTube Music.
     if (type !== 'song') description += `\n🎶 Listen to more music — visit ${appName}: ${escapeHtml(baseUrl)}`;
 
-    // Keep song previews as image cards. The actual track link always points to YouTube Music.
+    // Keep song previews as image cards; human visitors land on the NYRA player page.
     let videoTags = '';
     let twitterCard = 'summary_large_image';
     let cacheControl = 'public, max-age=3600, s-maxage=86400';

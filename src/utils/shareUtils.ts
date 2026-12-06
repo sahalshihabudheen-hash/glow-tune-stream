@@ -30,18 +30,12 @@ export function buildShareUrl(options: ShareOptions): string {
   
   const isYoutubeSong = type === 'song' && /^[\w-]{11}$/.test(id);
 
-  // Share the actual YouTube Music track, rather than the NYRA audio-preview card.
-  if (isYoutubeSong) {
-    return `https://music.youtube.com/watch?v=${encodeURIComponent(id)}`;
-  }
-
   const params = new URLSearchParams();
   params.set('type', type);
   if (id) params.set('id', id);
   if (title) params.set('title', title);
   if (artist) params.set('artist', artist);
-  // The server derives YouTube thumbnails from the id, so leave them out to keep the link shorter.
-  if (thumbnail && !isYoutubeSong) params.set('thumbnail', thumbnail);
+  if (thumbnail) params.set('thumbnail', thumbnail);
   if (options.trackCount !== undefined) params.set('tracks', String(options.trackCount));
   if (options.creator) params.set('creator', options.creator);
   if (options.color) params.set('color', options.color.replace('#', ''));
@@ -89,8 +83,10 @@ export async function executeShare(options: ShareOptions): Promise<boolean> {
   const type = options.type || 'song';
 
   if (type === 'song' && /^[\w-]{11}$/.test(options.id || '')) {
-    const ok = await copyText(shareUrl);
-    if (ok) toast.success('YouTube Music link copied!', { icon: shareIcon() });
+    const youtubeMusicUrl = `https://music.youtube.com/watch?v=${encodeURIComponent(options.id || '')}`;
+    const message = `${options.title} — ${options.artist || options.channel || 'NYRA'}\nNYRA player & downloads: ${shareUrl}\nYouTube Music: <${youtubeMusicUrl}>`;
+    const ok = await copyText(message);
+    if (ok) toast.success('NYRA and YouTube Music links copied!', { icon: shareIcon() });
     else toast.error('Could not copy link to clipboard');
     return ok;
   }

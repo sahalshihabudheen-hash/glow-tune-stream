@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import {
   Play, Pause, SkipBack, SkipForward, Heart, ListPlus, ArrowLeft,
-  Music2, Loader2, Sparkles, Share2, User,
+  Music2, Loader2, Sparkles, Share2, User, Download, ExternalLink,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -20,6 +20,7 @@ import { getFunctionAuthHeaders } from '@/lib/functionAuth';
 import { shareTrack } from '@/utils/shareUtils';
 import { useTasteProfile } from '@/hooks/useTasteProfile';
 import SEO from '@/components/SEO';
+import { useDownloadManager } from '@/contexts/DownloadManagerContext';
 
 interface Track {
   id: string;
@@ -48,6 +49,7 @@ const SongDetails = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
+  const sharedParams = new URLSearchParams(location.search);
 
   const {
     currentTrack, isPlaying,
@@ -59,13 +61,20 @@ const SongDetails = () => {
     shuffleMode, toggleShuffle, loopMode, cycleLoopMode,
     isFavorite, toggleFavorite, tracks,
   } = useMusicPlayer();
+  const { startDownload, isDownloading } = useDownloadManager();
 
   const [activeTab, setActiveTab] = useState('home');
   const [searchQuery, setSearchQuery] = useState('');
 
   const stateTrack = (location.state as { track?: Track } | null)?.track;
+  const sharedTrack: Track | null = id && sharedParams.get('title') ? {
+    id,
+    title: sharedParams.get('title') || 'Unknown track',
+    channel: sharedParams.get('artist') || 'YouTube',
+    thumbnail: sharedParams.get('thumbnail') || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+  } : null;
   const [track, setTrack] = useState<Track | null>(
-    stateTrack && stateTrack.id === id ? stateTrack : null
+    stateTrack && stateTrack.id === id ? stateTrack : sharedTrack
   );
 
   const [loadingTrack, setLoadingTrack] = useState(!track);
@@ -88,6 +97,7 @@ const SongDetails = () => {
   const progressIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const isCurrent = !!track && currentTrack?.id === track.id;
+  const downloading = !!track && isDownloading(track.id);
 
   /* ---------- Resolve the track ---------- */
   useEffect(() => {
@@ -268,6 +278,11 @@ const SongDetails = () => {
     }
   };
 
+  const handleDownload = () => {
+    if (!track) return;
+    startDownload({ id: track.id, title: track.title, thumbnail: track.thumbnail, artist: track.channel });
+  };
+
   const handleNavbarSearch = () => {
     if (searchQuery.trim()) navigate(`/?search=${encodeURIComponent(searchQuery)}`);
   };
@@ -421,6 +436,29 @@ const SongDetails = () => {
                       >
                         <Share2 className="w-5 h-5" />
                       </button>
+
+                      <Button
+                        variant="secondary"
+                        size="icon"
+                        onClick={handleDownload}
+                        aria-label="Download song"
+                        title="Download song"
+                        className="rounded-full"
+                      >
+                        {downloading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Download className="w-5 h-5" />}
+                      </Button>
+
+                      <Button variant="outline" size="sm" asChild className="h-11 rounded-full">
+                        <a
+                          href={`https://music.youtube.com/watch?v=${encodeURIComponent(track.id)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label="Open on YouTube Music"
+                        >
+                          <ExternalLink className="w-4 h-4" />
+                          <span>YouTube Music</span>
+                        </a>
+                      </Button>
                     </div>
                   </div>
                 </div>
