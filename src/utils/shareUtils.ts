@@ -36,6 +36,7 @@ export function buildShareUrl(options: ShareOptions): string {
   if (title) params.set('title', title);
   if (artist) params.set('artist', artist);
   if (thumbnail) params.set('thumbnail', thumbnail);
+  if (isYoutubeSong) params.set('brand', 'nyra-v2');
   if (options.trackCount !== undefined) params.set('tracks', String(options.trackCount));
   if (options.creator) params.set('creator', options.creator);
   if (options.color) params.set('color', options.color.replace('#', ''));

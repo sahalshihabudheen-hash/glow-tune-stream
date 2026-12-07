@@ -10,6 +10,8 @@ const decodeEntities = (s: string): string =>
   s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
 const PRESET_COLORS = ['#ffd300', '#00f0ff', '#3b82f6', '#a855f7', '#ec4899', '#ef4444', '#10b981'];
+const NYRA_BLUE = '#1688ff';
+const NYRA_CYAN = '#35d5ff';
 
 const pickColor = (hint: string, seed: string): string => {
   const clean = hint.trim().replace(/^#/, '');
@@ -81,7 +83,7 @@ async function handler(req: Request) {
   const tracks = q('tracks');
   const id = q('id') || q('videoId');
   const bare = q('bare') === '1'; // no waveform bars: the video builder animates them instead
-  const color = pickColor(q('color'), title + artist);
+  const color = type === 'song' ? NYRA_BLUE : pickColor(q('color'), title + artist);
   const rawThumb = q('thumbnail') || q('artwork') || (id && type === 'song' ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : '');
 
   const [art, bold, medium] = await Promise.all([
@@ -92,10 +94,15 @@ async function handler(req: Request) {
 
   const subtitle =
     type === 'playlist' ? `${tracks ? `${tracks} tracks · ` : ''}Playlist` : type === 'album' ? `${artist} · Album` : type === 'artist' ? 'Artist' : artist;
-  const cta = type === 'playlist' ? 'Open playlist' : type === 'artist' ? 'View artist' : type === 'album' ? 'Open album' : 'Open in NYRA';
+  const cta = type === 'playlist' ? 'Open playlist' : type === 'artist' ? 'View artist' : type === 'album' ? 'Open album' : 'Open NYRA player';
 
-  const titleSize = title.length <= 16 ? 84 : title.length <= 28 ? 68 : title.length <= 44 ? 56 : 46;
+  const titleSize = title.length <= 16 ? 58 : title.length <= 28 ? 50 : 42;
   const bars = barHeights(title + artist, 34);
+  const brandMark = el('div', { width: 42, height: 42, borderRadius: 12, background: `${color}22`, border: `1px solid ${color}88`, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }, [
+    el('div', { width: 4, height: 12, borderRadius: 2, background: NYRA_CYAN, marginRight: 3 }, null),
+    el('div', { width: 4, height: 22, borderRadius: 2, background: color, marginRight: 3 }, null),
+    el('div', { width: 4, height: 15, borderRadius: 2, background: NYRA_CYAN }, null),
+  ]);
 
   const artBox = el(
     'div',
