@@ -88,6 +88,7 @@ async function handler(req: Request) {
 
     // Branded 1200x630 card (artwork + title + waveform) instead of the raw video thumbnail.
     const cardParams = new URLSearchParams({ type, title: trackTitle, artist: trackArtist, color: themeColor.replace('#', '') });
+    cardParams.set('brand', 'nyra-v2');
     if (trackId) cardParams.set('id', trackId);
     if (rawThumbnail) cardParams.set('thumbnail', rawThumbnail);
     if (trackCount) cardParams.set('tracks', trackCount);
