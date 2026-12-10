@@ -13,3 +13,7 @@
 - [ ] Add Firebase SDK alongside the existing services in the app code; keep the current backend authoritative during migration.
 - [ ] Swap data access + auth to Firebase behind the same app interfaces; image URLs keep pointing at Lovable Cloud storage.
 - [ ] Verify sign-in (existing passwords) and core music workflows against Firebase, then cut over with the old service retained for rollback.
+
+## Current request
+- [ ] Add per-playlist YouTube destination selection and auto-sync new NYRA playlist additions.
+- [ ] Fix Discord song share links and verify the branded preview endpoints.
