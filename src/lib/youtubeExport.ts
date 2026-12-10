@@ -16,6 +16,13 @@ const GIS_SRC = 'https://accounts.google.com/gsi/client';
 const API = 'https://www.googleapis.com/youtube/v3';
 const RECORD_PREFIX = 'nyra-yt-export:';
 
+export interface YouTubePlaylistOption {
+  id: string;
+  title: string;
+  thumbnail: string;
+  privacyStatus: string;
+}
+
 export const googleClientId = (): string => (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)?.trim() || '';
 
 /** True for a real YouTube video id (11 chars). Tracks from other sources can't be added to a YouTube playlist. */
@@ -66,6 +73,20 @@ declare global {
 }
 
 let gisPromise: Promise<void> | null = null;
+let cachedYouTubeToken: { userId: string; accessToken: string; expiresAt: number } | null = null;
+
+export const getCachedYouTubeToken = (userId: string): string | null => {
+  if (!cachedYouTubeToken || cachedYouTubeToken.userId !== userId) return null;
+  if (cachedYouTubeToken.expiresAt <= Date.now()) {
+    cachedYouTubeToken = null;
+    return null;
+  }
+  return cachedYouTubeToken.accessToken;
+};
+
+export const clearCachedYouTubeToken = (userId?: string) => {
+  if (!userId || cachedYouTubeToken?.userId === userId) cachedYouTubeToken = null;
+};
 
 const loadGoogleIdentity = (): Promise<void> => {
   if (window.google?.accounts?.oauth2) return Promise.resolve();
@@ -85,7 +106,7 @@ const loadGoogleIdentity = (): Promise<void> => {
 };
 
 /** Opens Google's sign-in popup and resolves with an access token that can manage YouTube playlists. */
-export async function requestYouTubeToken(clientId = googleClientId()): Promise<string> {
+export async function requestYouTubeToken(clientId = googleClientId(), userId?: string): Promise<string> {
   if (!clientId) throw new Error('YouTube upload is not set up yet (missing Google client ID).');
   await loadGoogleIdentity();
 
@@ -102,7 +123,20 @@ export async function requestYouTubeToken(clientId = googleClientId()): Promise<
           reject(new YouTubeApiError('Permission to manage YouTube playlists was not granted.', 'insufficientPermissions', 403));
           return;
         }
-        resolve(resp.access_token as string);
+        if (typeof resp.access_token !== 'string' || !resp.access_token) {
+          reject(new Error('Google did not return YouTube access. Please try again.'));
+          return;
+        }
+        if (userId) {
+          const expiresIn = Number(resp.expires_in);
+          const lifetime = Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn : 3600;
+          cachedYouTubeToken = {
+            userId,
+            accessToken: resp.access_token,
+            expiresAt: Date.now() + Math.max(0, lifetime - 60) * 1000,
+          };
+        }
+        resolve(resp.access_token);
       },
       error_callback: (err: any) => {
         reject(new Error(err?.type === 'popup_closed' ? 'The Google sign-in window was closed.' : "Couldn't open the Google sign-in window. Allow pop-ups and try again."));
@@ -138,6 +172,7 @@ async function youtubeFetch<T>(token: string, path: string, body: unknown, attem
   }
 
   if (res.ok) return (await res.json()) as T;
+  if (res.status === 401) clearCachedYouTubeToken();
 
   let reason = res.status === 401 ? 'unauthorized' : 'unknown';
   let message = `YouTube error ${res.status}`;
@@ -166,6 +201,60 @@ async function youtubeFetch<T>(token: string, path: string, body: unknown, attem
 
 const cleanTitle = (t: string) => t.replace(/[<>]/g, '').trim().slice(0, 150) || 'NYRA playlist';
 const cleanDescription = (d: string) => d.replace(/[<>]/g, '').slice(0, 4900);
+
+/** Lists the signed-in YouTube account's playlists, including private playlists. */
+export async function listMyYouTubePlaylists(token: string): Promise<YouTubePlaylistOption[]> {
+  const playlists: YouTubePlaylistOption[] = [];
+  let pageToken = '';
+
+  for (let page = 0; page < 10; page += 1) {
+    const url = new URL(`${API}/playlists`);
+    url.searchParams.set('part', 'snippet,status');
+    url.searchParams.set('mine', 'true');
+    url.searchParams.set('maxResults', '50');
+    if (pageToken) url.searchParams.set('pageToken', pageToken);
+
+    let response: Response;
+    try {
+      response = await fetch(url.toString(), { headers: { Authorization: `Bearer ${token}` } });
+    } catch (error) {
+      throw error;
+    }
+
+    if (!response.ok) {
+      if (response.status === 401) clearCachedYouTubeToken();
+      let reason = response.status === 401 ? 'unauthorized' : 'unknown';
+      let message = `YouTube error ${response.status}`;
+      try {
+        const data = await response.json();
+        reason = data?.error?.errors?.[0]?.reason || data?.error?.status || reason;
+        message = data?.error?.message || message;
+      } catch {
+        /* keep the HTTP status message */
+      }
+      throw new YouTubeApiError(message, reason, response.status);
+    }
+
+    const data = await response.json();
+    for (const item of Array.isArray(data?.items) ? data.items : []) {
+      const id = typeof item?.id === 'string' ? item.id : '';
+      const title = typeof item?.snippet?.title === 'string' ? item.snippet.title : '';
+      if (!id || !title) continue;
+      const thumbs = item.snippet?.thumbnails || {};
+      playlists.push({
+        id,
+        title,
+        thumbnail: thumbs.maxres?.url || thumbs.high?.url || thumbs.medium?.url || thumbs.default?.url || '',
+        privacyStatus: typeof item.status?.privacyStatus === 'string' ? item.status.privacyStatus : 'private',
+      });
+    }
+
+    pageToken = typeof data?.nextPageToken === 'string' ? data.nextPageToken : '';
+    if (!pageToken) break;
+  }
+
+  return playlists;
+}
 
 export async function createYouTubePlaylist(
   token: string,
